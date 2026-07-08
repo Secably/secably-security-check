@@ -1,0 +1,54 @@
+name: 'Secably Security Check'
+description: 'Fail CI on expiring TLS certificates and weak HTTP security headers, using the secably CLI.'
+author: 'Secably'
+
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  url:
+    description: 'Site URL or host to check, e.g. "example.com" or "https://example.com".'
+    required: true
+  fail-if-expires:
+    description: 'Fail the job if the TLS certificate expires within this many days. Set to "0" or empty to skip the TLS gate.'
+    required: false
+    default: '14'
+  headers-min-grade:
+    description: 'Fail the job if the HTTP security-header grade is below this letter (A–F). Empty to skip the headers gate.'
+    required: false
+    default: 'C'
+  checks:
+    description: 'Comma-separated checks to run: ssl, headers, dns, subdomains. Only ssl and headers can fail the build; dns and subdomains are informational.'
+    required: false
+    default: 'ssl,headers'
+  secably-version:
+    description: 'Pin a specific version of the secably PyPI package (e.g. "0.1.0"). Empty installs the latest.'
+    required: false
+    default: ''
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+
+    - name: Install secably
+      shell: bash
+      run: |
+        if [ -n "${{ inputs.secably-version }}" ]; then
+          python -m pip install --quiet "secably[dns]==${{ inputs.secably-version }}"
+        else
+          python -m pip install --quiet "secably[dns]"
+        fi
+
+    - name: Run security checks
+      shell: bash
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_FAIL_IF_EXPIRES: ${{ inputs.fail-if-expires }}
+        INPUT_HEADERS_MIN_GRADE: ${{ inputs.headers-min-grade }}
+        INPUT_CHECKS: ${{ inputs.checks }}
+      run: bash "${{ github.action_path }}/scripts/run.sh"

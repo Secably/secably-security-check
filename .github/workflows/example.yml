@@ -1,0 +1,21 @@
+# Self-test: runs the action against a stable public host so the marketplace
+# listing has a green, working example. Also serves as a copy-paste template.
+name: example
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  security-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Secably Security Check
+        uses: ./
+        with:
+          url: github.com
+          fail-if-expires: 14
+          headers-min-grade: C
+          checks: ssl,headers
